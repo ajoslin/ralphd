@@ -1,0 +1,24 @@
+{
+  "name": "ralphd",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Lean bash-first slice runner with disk-only state",
+  "type": "module",
+  "bin": {
+    "ralphd": "./ralphd.sh"
+  },
+  "scripts": {
+    "validate:plan": "bun run ./tools/validate.ts validate-plan",
+    "validate:slices": "bun run ./tools/validate.ts validate-slices",
+    "dev": "./ralphd.sh",
+    "typecheck": "tsc --noEmit",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "zod": "^4.1.5"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.2",
+    "@types/bun": "latest"
+  }
+}

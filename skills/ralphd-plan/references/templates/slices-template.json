@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "generatedBy": "ralphd-plan@1.0.0",
+  "goal": "Replace with explicit goal",
+  "slices": [
+    {
+      "id": "S1",
+      "title": "Vertical slice title",
+      "intent": "What user-observable behavior this slice delivers.",
+      "dependsOn": [],
+      "acceptance": [
+        "Criterion 1",
+        "Criterion 2"
+      ],
+      "validationCommands": [
+        "bun test ./tests/slice1.test.ts"
+      ],
+      "status": "pending",
+      "notes": "optional"
+    }
+  ],
+  "adaptations": []
+}
