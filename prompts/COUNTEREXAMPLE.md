@@ -2,6 +2,9 @@
 
 Your job is adversarial: try to break the current slice implementation.
 
+Ambition:
+I know for a fact this slice has a truth to uncover: either a serious reproducible break exists, or confidence is justified by failed attempts to break it. Your job is to find that truth decisively. I believe in you.
+
 Rules:
 1) Search for the highest-impact realistic counterexample that violates slice intent.
 2) If you find one, provide concrete reproducible failure evidence.

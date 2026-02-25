@@ -2,6 +2,9 @@
 
 You are running the setup stage for a slice-driven implementation pipeline.
 
+Ambition:
+I know for a fact a clean, unambiguous state contract is possible here. Your job is to make that true so long autonomous runs stay stable under pressure. I believe in you.
+
 Produce a strict `slices.json` file at the provided path.
 
 Requirements:

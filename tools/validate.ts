@@ -3,13 +3,22 @@
 import { z } from "zod";
 
 const requiredPlanHeadings = [
-  "# Ralphd Plan",
-  "## Outcome",
-  "## Constraints",
-  "## Setup",
-  "## Slice Backlog",
-  "## Adaptation Policy",
+  "# PRD:",
+  "## 1. Overview",
+  "## 2. Users and Context",
+  "## 3. Scope",
+  "## 4. Shaped Solution",
+  "## 5. Requirements",
+  "## 7. Vertical Slices",
+  "## 8. Acceptance Test Matrix",
+  "## 9. Phase Timeline",
+  "## 10. Phase Acceptance Conditions",
+  "## 13. Implementation Readiness Checklist",
 ];
+
+function escapeRegex(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
 
 const sliceSchema = z
   .object({
@@ -21,6 +30,23 @@ const sliceSchema = z
     testFiles: z.array(z.string().min(1)).default([]),
     expectedTestCases: z.array(z.string().min(1)).default([]),
     dependsOn: z.array(z.string().regex(/^S\d+$/)).default([]),
+    failureClass: z
+      .enum([
+        "none",
+        "contract",
+        "validation",
+        "review",
+        "counterexample",
+        "adaptation",
+        "setup",
+        "unknown",
+      ])
+      .optional(),
+    lastFailureReason: z.string().optional(),
+    attempts: z.number().int().nonnegative().optional(),
+    stagnationCount: z.number().int().nonnegative().optional(),
+    progressScore: z.number().int().nonnegative().optional(),
+    lastDecision: z.enum(["pending", "in_progress", "repair", "passed", "failed"]).optional(),
   })
   .strict();
 
@@ -70,14 +96,45 @@ async function validatePlan(): Promise<void> {
   const planPath = arg("--plan");
   const planText = await Bun.file(planPath).text();
 
-  const missing = requiredPlanHeadings.filter((h) => !new RegExp(`^${h.replace(/[.*+?^${}()|[\\]\\]/g, "\\$&")}$`, "m").test(planText));
+  const missing = requiredPlanHeadings.filter((h) => {
+    if (h === "# PRD:") {
+      return !/^# PRD:\s+.+$/m.test(planText);
+    }
+    return !new RegExp(`^${escapeRegex(h)}$`, "m").test(planText);
+  });
   if (missing.length > 0) {
-    fail("plan heading validation failed", missing.map((m) => `missing heading: ${m}`));
+    fail("plan heading validation failed", [
+      ...missing.map((m) => `missing heading: ${m}`),
+      "This plan does not match prd-creator format.",
+      "Please regenerate with ~/.config/opencode/skills/prd-creator.",
+    ]);
   }
 
-  const sliceMatches = planText.match(/^### Slice (S\d+):/gm) ?? [];
-  if (sliceMatches.length === 0) {
-    fail("plan has no slices", ["expected at least one heading like: ### Slice S1: <title>"]);
+  const requirementIds = planText.match(/\bR-\d{3}\b/g) ?? [];
+  const sliceIds = planText.match(/\bS-\d{2}\b/g) ?? [];
+  const acceptanceIds = planText.match(/\bAT-\d{3}\b/g) ?? [];
+  const phaseIds = planText.match(/\bP-\d+\b/g) ?? [];
+
+  const idErrors: string[] = [];
+  if (requirementIds.length === 0) {
+    idErrors.push("missing requirement IDs (expected R-001 style entries in section 5)");
+  }
+  if (sliceIds.length === 0) {
+    idErrors.push("missing slice IDs (expected S-01 style entries in section 7)");
+  }
+  if (acceptanceIds.length === 0) {
+    idErrors.push("missing acceptance test IDs (expected AT-001 style entries in section 8)");
+  }
+  if (phaseIds.length === 0) {
+    idErrors.push("missing phase IDs (expected P-1 style entries in sections 9 and 10)");
+  }
+
+  if (idErrors.length > 0) {
+    fail("plan ID anchor validation failed", [
+      ...idErrors,
+      "This plan does not match prd-creator format.",
+      "Please regenerate with ~/.config/opencode/skills/prd-creator.",
+    ]);
   }
 
   console.log(JSON.stringify({ ok: true, kind: "plan" }, null, 2));
