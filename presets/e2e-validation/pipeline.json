@@ -1,0 +1,56 @@
+{
+  "steps": [
+    {
+      "id": "execute",
+      "type": "agent",
+      "prompt": "EXECUTE"
+    },
+    {
+      "id": "llm_validate",
+      "type": "agent",
+      "prompt": "LLM_VALIDATE"
+    },
+    {
+      "id": "deterministic_validate",
+      "type": "agent",
+      "prompt": "DET_VALIDATE"
+    },
+    {
+      "id": "repair",
+      "type": "agent",
+      "prompt": "REPAIR"
+    }
+  ],
+  "routes": [
+    {
+      "from": "execute",
+      "field": "status",
+      "equals": "PASS",
+      "goto": "llm_validate"
+    },
+    {
+      "from": "llm_validate",
+      "field": "status",
+      "equals": "PASS",
+      "goto": "deterministic_validate"
+    },
+    {
+      "from": "llm_validate",
+      "field": "status",
+      "equals": "FAIL",
+      "goto": "repair"
+    },
+    {
+      "from": "repair",
+      "field": "status",
+      "equals": "RETRY",
+      "goto": "execute"
+    },
+    {
+      "from": "deterministic_validate",
+      "field": "status",
+      "equals": "PASS",
+      "goto": "complete"
+    }
+  ]
+}

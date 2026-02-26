@@ -16,3 +16,9 @@ Requirements:
 - Run until your work is complete for this slice.
 - You may reference future slices only for dependency context.
 - Do not implement, offer, or suggest moving to another slice in this stage.
+
+Execution evidence contract (required in your response):
+- Concrete implementation trace: list changed file paths and what changed in each.
+- Behavior evidence: include key command output lines that prove the behavior changed.
+- Deterministic validation evidence: run and report the validation commands from slice context with reproducible output (pass/fail counts, exit status).
+- Scope check: state explicitly that work stayed within the current slice.

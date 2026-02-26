@@ -78,13 +78,62 @@ const validatorOutputSchema = z
   })
   .strict();
 
+const pipelineRouteSchema = z
+  .object({
+    from: z.string().min(1).optional(),
+    field: z.string().min(1),
+    equals: z.union([z.string(), z.number(), z.boolean(), z.null()]),
+    goto: z.string().min(1),
+  })
+  .strict();
+
+const pipelineStepSchema = z
+  .object({
+    id: z.string().min(1),
+    type: z.enum(["script", "agent"]),
+    command: z.string().min(1).optional(),
+    prompt: z.string().min(1).optional(),
+    promptFile: z.string().min(1).optional(),
+    model: z.string().min(1).optional(),
+    agent: z.string().min(1).optional(),
+    outputSchema: z.unknown().optional(),
+    maxRetries: z.number().int().positive().optional(),
+    routes: z.array(pipelineRouteSchema).default([]),
+  })
+  .strict()
+  .superRefine((step, ctx) => {
+    if (step.type === "script" && !step.command) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["command"],
+        message: "script steps require command",
+      });
+    }
+
+    if (step.type === "agent" && !step.prompt && !step.promptFile) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["prompt"],
+        message: "agent steps require prompt or promptFile",
+      });
+    }
+  });
+
+const pipelineSchema = z
+  .object({
+    steps: z.array(pipelineStepSchema).min(1),
+    routes: z.array(pipelineRouteSchema).default([]),
+    initialStep: z.string().min(1).optional(),
+  })
+  .strict();
+
 function arg(name: string): string {
   const idx = process.argv.indexOf(name);
   if (idx === -1 || idx + 1 >= process.argv.length) {
     console.error(JSON.stringify({ ok: false, error: `missing argument ${name}` }, null, 2));
     process.exit(2);
   }
-  return process.argv[idx + 1]!;
+  return process.argv[idx + 1] ?? "";
 }
 
 function fail(error: string, details: string[] = []): never {
@@ -197,6 +246,73 @@ async function validateValidatorOutput(): Promise<void> {
   console.log(JSON.stringify({ ok: true, ...parsed.data }, null, 2));
 }
 
+async function validatePipeline(): Promise<void> {
+  const pipelinePath = arg("--pipeline");
+  let json: unknown;
+
+  try {
+    json = JSON.parse(await Bun.file(pipelinePath).text());
+  } catch {
+    fail("invalid pipeline JSON", [pipelinePath]);
+  }
+
+  const parsed = pipelineSchema.safeParse(json);
+  if (!parsed.success) {
+    fail(
+      "pipeline schema validation failed",
+      parsed.error.issues.map((issue) => {
+        const path = issue.path
+          .map((part) => (typeof part === "number" ? `[${part}]` : String(part)))
+          .join(".")
+          .replace(/\.\[/g, "[");
+        return `${path || "root"}: ${issue.message}`;
+      }),
+    );
+  }
+
+  const stepIds = new Set<string>();
+  for (const step of parsed.data.steps) {
+    if (stepIds.has(step.id)) {
+      fail("pipeline schema validation failed", [`steps: duplicate id ${step.id}`]);
+    }
+    stepIds.add(step.id);
+  }
+
+  if (parsed.data.initialStep && !stepIds.has(parsed.data.initialStep)) {
+    fail("pipeline schema validation failed", ["initialStep: target step does not exist"]);
+  }
+
+  const allowedSpecialTargets = new Set(["next", "repair", "complete", "blocked"]);
+  const allRoutes = [
+    ...parsed.data.routes,
+    ...parsed.data.steps.flatMap((step) =>
+      step.routes.map((route) => ({ ...route, from: route.from ?? step.id })),
+    ),
+  ];
+
+  for (const route of allRoutes) {
+    if (route.from && !stepIds.has(route.from)) {
+      fail("pipeline schema validation failed", [`routes.from: step ${route.from} does not exist`]);
+    }
+    if (!allowedSpecialTargets.has(route.goto) && !stepIds.has(route.goto)) {
+      fail("pipeline schema validation failed", [`routes.goto: target ${route.goto} does not exist`]);
+    }
+  }
+
+  console.log(
+    JSON.stringify(
+      {
+        ok: true,
+        kind: "pipeline",
+        steps: parsed.data.steps.length,
+        routes: allRoutes.length,
+      },
+      null,
+      2,
+    ),
+  );
+}
+
 const command = process.argv[2];
 
 if (command === "validate-plan") {
@@ -205,6 +321,10 @@ if (command === "validate-plan") {
   await validateSlices();
 } else if (command === "validate-validator-output") {
   await validateValidatorOutput();
+} else if (command === "validate-pipeline") {
+  await validatePipeline();
 } else {
-  fail("unknown command", ["use: validate-plan | validate-slices | validate-validator-output"]);
+  fail("unknown command", [
+    "use: validate-plan | validate-slices | validate-validator-output | validate-pipeline",
+  ]);
 }

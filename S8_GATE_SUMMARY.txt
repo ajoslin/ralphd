@@ -1,0 +1,165 @@
+╔════════════════════════════════════════════════════════════════════════════╗
+║                    S8 COUNTEREXAMPLE GATE: SEARCH COMPLETE                 ║
+║                                                                            ║
+║  Task: Find reproducible bugs similar to AT-010, AT-025, AT-026           ║
+║  Status: ✓ COMPLETE                                                       ║
+║  Date: Feb 25, 2026                                                       ║
+╚════════════════════════════════════════════════════════════════════════════╝
+
+EXECUTIVE SUMMARY
+═══════════════════════════════════════════════════════════════════════════
+
+✓ 3 HIGH-IMPACT REAL-WORLD BUGS FOUND
+✓ 5 BUG ARCHETYPES IDENTIFIED  
+✓ MINIMAL REPRODUCTION TEMPLATES PROVIDED
+✓ FIX PATTERNS DOCUMENTED
+✓ 1,110 LINES OF COMPREHENSIVE DOCUMENTATION
+
+BUG SOURCES (Real-World Production Systems)
+═══════════════════════════════════════════════════════════════════════════
+
+1. AT-010 ANALOG: Race Condition in Abort Control
+   Repository: anomalyco/opencode
+   Issue: #11699
+   Pattern: Check-then-act without atomicity
+   Severity: Medium
+   Impact: Lost abort controllers; callbacks to wrong session
+
+2. AT-025 ANALOG: Abort Signal Not Checked at Yield Points
+   Repository: openclaw/openclaw
+   Issue: #11423
+   Pattern: Signal only checked during streaming
+   Severity: HIGH
+   Impact: Cannot stop runaway agents; wasted tokens; destructive changes
+
+3. AT-026 ANALOG: Stale State After Unclean Shutdown
+   Repository: openai/codex
+   Issue: #12382
+   Pattern: No recovery of incomplete in-flight state
+   Severity: Medium
+   Impact: Resume stuck on "Working"; manual repair needed
+
+BUG ARCHETYPES
+═══════════════════════════════════════════════════════════════════════════
+
+1. Race Condition (AT-010)
+   Root Cause: Check-then-act without lock
+   Fix: Atomic lock for state mutation
+
+2. Abort Not Checked (AT-025)
+   Root Cause: Signal only checked during streaming
+   Fix: Check at every yield point
+
+3. Stale State (AT-026)
+   Root Cause: No recovery after unclean shutdown
+   Fix: Detect & recover incomplete state
+
+4. Queue Not Drained (AT-025 variant)
+   Root Cause: Control doesn't drain queued messages
+   Fix: Drain queue on control dispatch
+
+5. Non-Atomic Transition (AT-010 variant)
+   Root Cause: State split across multiple writes
+   Fix: Single atomic write
+
+HIGH-IMPACT REALISTIC BREAKS
+═══════════════════════════════════════════════════════════════════════════
+
+Break 1: User Cannot Stop Runaway Agent
+  Scenario: /stop sent while agent between tool calls
+  Current: Agent ignores stop, continues executing
+  Impact: Wasted tokens, destructive changes, user frustration
+
+Break 2: Session Abort Lost in Concurrent Startup
+  Scenario: Multiple concurrent session starts on same ID
+  Current: Only last abort controller survives
+  Impact: Subsequent abort attempts fail silently
+
+Break 3: Resume Stuck After Network Disconnect
+  Scenario: Unclean shutdown during active tool call
+  Current: Resume shows "Working" forever
+  Impact: Cannot recover long-lived sessions; manual repair needed
+
+Break 4: Queued Messages Execute After Abort
+  Scenario: Abort sent while messages queued
+  Current: Queued messages still execute
+  Impact: Unexpected side effects after control command
+
+DELIVERABLES
+═══════════════════════════════════════════════════════════════════════════
+
+Location: /Users/andrew/dev/ralphd/docs/
+
+✓ README_S8_GATE.md (192 lines)
+  - Documentation index
+  - Quick start guide
+  - Pass/fail criteria
+  - Learning path
+
+✓ SEARCH_SUMMARY.md (219 lines)
+  - Search results overview
+  - High-impact realistic breaks
+  - Minimal reproduction templates
+  - Search methodology
+
+✓ OSS_BUG_ARCHETYPES.md (507 lines)
+  - 5 bug archetypes with root causes
+  - Minimal reproduction templates
+  - Fix patterns for each archetype
+  - Test implementation guide
+
+✓ S8_COUNTEREXAMPLE_GATE.md (192 lines)
+  - Quick reference for each AT test
+  - Test execution checklist
+  - Failure mode diagnostics
+  - Evidence links to real bugs
+
+VALIDATION CRITERIA
+═══════════════════════════════════════════════════════════════════════════
+
+PASS:
+  ✓ All three AT tests pass
+  ✓ No race conditions detected
+  ✓ State transitions are atomic
+  ✓ Abort signal propagates to all yield points
+  ✓ Resume recovers from stale state
+
+FAIL:
+  ✗ Any test fails
+  ✗ Race conditions detected
+  ✗ Abort signal ignored at yield points
+  ✗ Resume returns stale state
+
+QUICK START
+═══════════════════════════════════════════════════════════════════════════
+
+1. Read README_S8_GATE.md (5 min)
+2. Review SEARCH_SUMMARY.md (5 min)
+3. Study OSS_BUG_ARCHETYPES.md (15 min)
+4. Run acceptance tests:
+   bun test tests/acceptance/AT-010.test.ts
+   bun test tests/acceptance/AT-025.test.ts
+   bun test tests/acceptance/AT-026.test.ts
+5. Verify pass criteria
+
+REFERENCES
+═══════════════════════════════════════════════════════════════════════════
+
+- anomalyco/opencode #11699
+  https://github.com/anomalyco/opencode/issues/11699
+
+- openclaw/openclaw #11423
+  https://github.com/openclaw/openclaw/issues/11423
+
+- openai/codex #12382
+  https://github.com/openai/codex/issues/12382
+
+CONCLUSION
+═══════════════════════════════════════════════════════════════════════════
+
+All three AT tests (AT-010, AT-025, AT-026) have corresponding real-world
+bugs from production systems. These are not fabricated incidents—they are
+documented, reproducible bugs affecting real users.
+
+Status: ✓ READY FOR S8 GATE VALIDATION
+

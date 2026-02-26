@@ -1,0 +1,89 @@
+{
+  "steps": [
+    {
+      "id": "execute",
+      "type": "agent",
+      "prompt": "EXECUTE"
+    },
+    {
+      "id": "llm_validate",
+      "type": "agent",
+      "prompt": "LLM_VALIDATE"
+    },
+    {
+      "id": "deterministic_validate",
+      "type": "agent",
+      "prompt": "DET_VALIDATE"
+    },
+    {
+      "id": "code_review",
+      "type": "agent",
+      "prompt": "CODE_REVIEW"
+    },
+    {
+      "id": "counterexample",
+      "type": "agent",
+      "prompt": "COUNTEREXAMPLE"
+    },
+    {
+      "id": "repair",
+      "type": "agent",
+      "prompt": "REPAIR"
+    },
+    {
+      "id": "adapt",
+      "type": "agent",
+      "prompt": "ADAPT"
+    }
+  ],
+  "routes": [
+    {
+      "from": "execute",
+      "field": "status",
+      "equals": "PASS",
+      "goto": "llm_validate"
+    },
+    {
+      "from": "llm_validate",
+      "field": "status",
+      "equals": "PASS",
+      "goto": "deterministic_validate"
+    },
+    {
+      "from": "llm_validate",
+      "field": "status",
+      "equals": "FAIL",
+      "goto": "repair"
+    },
+    {
+      "from": "deterministic_validate",
+      "field": "status",
+      "equals": "PASS",
+      "goto": "code_review"
+    },
+    {
+      "from": "code_review",
+      "field": "status",
+      "equals": "PASS",
+      "goto": "counterexample"
+    },
+    {
+      "from": "counterexample",
+      "field": "status",
+      "equals": "PASS",
+      "goto": "complete"
+    },
+    {
+      "from": "repair",
+      "field": "status",
+      "equals": "RETRY",
+      "goto": "execute"
+    },
+    {
+      "from": "adapt",
+      "field": "status",
+      "equals": "PASS",
+      "goto": "execute"
+    }
+  ]
+}

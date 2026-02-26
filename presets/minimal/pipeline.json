@@ -1,0 +1,28 @@
+{
+  "steps": [
+    {
+      "id": "setup",
+      "type": "script",
+      "command": "echo setup"
+    },
+    {
+      "id": "execute",
+      "type": "agent",
+      "prompt": "EXECUTE"
+    }
+  ],
+  "routes": [
+    {
+      "from": "setup",
+      "field": "exit_code",
+      "equals": 0,
+      "goto": "execute"
+    },
+    {
+      "from": "execute",
+      "field": "status",
+      "equals": "PASS",
+      "goto": "complete"
+    }
+  ]
+}

@@ -17,6 +17,11 @@ Decision policy:
 - Return `FAIL` only for specific, reproducible gaps tied to the checks above.
 - Avoid speculative failures.
 
+Validation-order guardrails:
+- This phase runs before slice-close state writes. Do not require `slices.json` to already show `status: "passed"` or `lastDecision: "passed"` at this step.
+- For test evidence, prefer concrete command output in the deterministic validation log when provided.
+- If deterministic validation passed and no concrete gap remains in scope, return `PASS` and let the runner perform the pass-state transition.
+
 Output contract (required):
 `{"status":"PASS"|"FAIL","reason":"3-6 sentences with precise failures or pass rationale"}`
 
